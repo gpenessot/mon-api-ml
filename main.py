@@ -4,7 +4,8 @@ from pathlib import Path
 import joblib
 import numpy as np
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
 load_dotenv()
@@ -46,7 +47,9 @@ model = _load_model()
 
 # ── Sécurité ───────────────────────────────────────────────────────────────────
 
-async def verifier_cle_api(x_api_key: str = Header(None)):
+_api_key_scheme = APIKeyHeader(name="X-API-Key", auto_error=False)
+
+async def verifier_cle_api(x_api_key: str = Depends(_api_key_scheme)):
     if API_KEY_SECRET and (not x_api_key or x_api_key != API_KEY_SECRET):
         raise HTTPException(status_code=401, detail="Clé d'API invalide ou manquante.")
     return x_api_key
